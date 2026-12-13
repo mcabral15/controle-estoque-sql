@@ -4,14 +4,15 @@ Banco de dados em MySQL para controlar o estoque da Casa Aurora, uma loja fictí
 
 ## Objetivo
 
-Trabalho com controle de estoque, e muitas das conferências do dia a dia são feitas na mão: ver o que está abaixo do mínimo, somar perdas, comparar a contagem física com o sistema. Montei este projeto para fazer essas mesmas análises com SQL.
+Trabalho com controle de estoque, e muitas das conferências do dia a dia são feitas na mão: ver o que está abaixo do mínimo, somar perdas, comparar a contagem física com o sistema. Montei este projeto para fazer essas mesmas análises com SQL e, depois, para calcular os indicadores que ajudam a decidir o que comprar e quanto manter em estoque.
 
 O ponto principal do modelo é que o saldo não fica guardado em nenhuma tabela. Cada entrada, venda, perda, troca ou ajuste é registrado como uma movimentação, e o saldo é calculado somando essas movimentações. Assim dá para saber de onde veio cada número e o saldo nunca fica desatualizado.
 
 ## Tecnologias
 
 - MySQL 8.4
-- SQL (DDL, inserts e consultas com JOIN, GROUP BY, HAVING e CTE)
+- SQL (DDL, inserts e consultas com JOIN, GROUP BY, HAVING, CTE e funções de janela)
+- Excel (painel com os resultados)
 - Git e GitHub
 
 ## Modelo do banco
@@ -29,6 +30,7 @@ erDiagram
         varchar categoria
         varchar unidade
         int estoque_minimo
+        decimal custo_unitario
         date data_cadastro
     }
     TIPO_MOVIMENTACAO {
@@ -66,6 +68,7 @@ Os tipos cadastrados são: entrada, saída, troca (entrada e saída), transporte
 mysql -u root -p --default-character-set=utf8mb4 < sql/01_estrutura.sql
 mysql -u root -p --default-character-set=utf8mb4 < sql/02_dados.sql
 mysql -u root -p --default-character-set=utf8mb4 --table < sql/03_consultas.sql
+mysql -u root -p --default-character-set=utf8mb4 --table < sql/04_indicadores.sql
 ```
 
 O `01_estrutura.sql` apaga e recria o banco `casa_aurora`, então dá para rodar quantas vezes quiser.
@@ -73,9 +76,13 @@ O `01_estrutura.sql` apaga e recria o banco `casa_aurora`, então dá para rodar
 Arquivos:
 
 - `sql/01_estrutura.sql`: criação do banco e das tabelas
-- `sql/02_dados.sql`: 30 produtos, 10 tipos de movimentação, 196 movimentações de setembro a novembro de 2026 e uma contagem física em 30/11/2026
+- `sql/02_dados.sql`: 30 produtos com custo unitário, 10 tipos de movimentação, 196 movimentações de setembro a novembro de 2026 e uma contagem física em 30/11/2026
 - `sql/03_consultas.sql`: as consultas, cada uma com um comentário explicando o que faz
-- `docs/resultados-consultas.txt`: a saída completa das consultas
+- `sql/04_indicadores.sql`: valor do estoque, curva ABC, giro, cobertura e ponto de pedido
+- `docs/resultados-consultas.txt` e `docs/resultados-indicadores.txt`: a saída completa dos scripts 03 e 04
+- `docs/painel-estoque.xlsx`: painel em Excel com os resultados
+- `docs/csv/`: as quatro tabelas exportadas em CSV, para abrir no Excel ou no Power BI
+- `prints/`: os gráficos usados neste README
 
 ## Exemplos de resultado
 
@@ -93,13 +100,13 @@ As consultas usam 30/11/2026 como data de referência, para o resultado não mud
 
 **Perdas por mês**
 
-| mes | qtd_registros | unidades_perdidas |
-|---|---|---|
-| 2026-09 | 4 | 10 |
-| 2026-10 | 6 | 18 |
-| 2026-11 | 8 | 22 |
+<img src="prints/perdas-por-mes.png" alt="Perdas por mês: 10 em setembro, 18 em outubro e 22 em novembro" width="420">
+
+As perdas mais que dobraram em três meses. É o tipo de número que leva a olhar armazenagem e validade.
 
 **Divergência entre contagem física e sistema**
+
+<img src="prints/divergencias-inventario.png" alt="Divergências do inventário por produto" width="620">
 
 | sku | nome | saldo_sistema | quantidade_contada | diferenca |
 |---|---|---|---|---|
@@ -128,15 +135,60 @@ Dois chás da mesma linha, com embalagem parecida, um sobrando e outro faltando 
 
 O resultado das outras consultas (saldo de todos os produtos e perdas por produto) está em `docs/resultados-consultas.txt`.
 
+## Indicadores de estoque
+
+O script `04_indicadores.sql` usa o custo unitário para olhar o estoque como dinheiro e como tempo. O período é de setembro a novembro de 2026 (91 dias), e a demanda considerada é só a venda. Perda, transporte e degustação tiram do estoque, mas não são procura do cliente.
+
+**Curva ABC**
+
+<img src="prints/curva-abc.png" alt="Curva ABC por valor vendido" width="100%">
+
+Os produtos são ordenados pelo valor vendido (quantidade x custo), e o percentual acumulado é calculado com `SUM() OVER (ORDER BY ...)`. A classe A são os produtos que somam até 80% do valor, a B vai até 95% e a C é o resto.
+
+| classe | produtos | % dos produtos | valor vendido | % do valor |
+|---|---|---|---|---|
+| A | 14 | 46,7 | R$ 8.845,50 | 82,0 |
+| B | 8 | 26,7 | R$ 1.428,00 | 13,2 |
+| C | 8 | 26,7 | R$ 517,50 | 4,8 |
+
+A curva ficou mais "achatada" do que o normal (14 produtos para chegar a 80%), porque nos dados as vendas estão bem distribuídas entre os chás.
+
+**Giro, cobertura e ponto de pedido**
+
+<img src="prints/cobertura-estoque.png" alt="Os 15 produtos com menor cobertura em dias" width="620">
+
+- Giro = quantidade vendida / estoque médio (média dos saldos no fim de cada mês).
+- Cobertura = saldo atual / venda média por dia. Quantos dias o estoque dura.
+- Ponto de pedido = venda por dia x (prazo do fornecedor + 30 dias até a próxima compra + 7 dias de segurança). Os prazos são fictícios: 7 dias para chá e 15 para acessório.
+
+O resultado mais útil veio da comparação do ponto de pedido com o estoque mínimo do cadastro:
+
+| situação | produtos |
+|---|---|
+| Comprar neste mês | 1 (Infusor de Aço Inox, com 28 dias de cobertura) |
+| Mínimo do cadastro muito acima do necessário | 18 |
+| OK | 11 |
+
+Em 18 produtos o mínimo cadastrado é mais que o dobro do que a venda pede. Isso bate com o giro baixo desses mesmos produtos: estoque alto demais, que prende dinheiro.
+
+**Painel em Excel**
+
+O arquivo `docs/painel-estoque.xlsx` junta os resultados em um painel: indicadores no topo, gráficos de valor por categoria, perdas e curva ABC, e uma aba para cada indicador, com filtro e formatação por cor.
+
+<img src="prints/painel-excel.png" alt="Aba de resumo do painel em Excel" width="100%">
+
 ## O que aprendi
 
 - Modelar o estoque por movimentações, registrando cada evento em vez de só atualizar um número.
 - Calcular o saldo a partir das movimentações, usando o sinal do tipo, em vez de guardar o saldo em uma coluna.
 - Escrever consultas com JOIN e GROUP BY para juntar produto, tipo e movimentação e resumir os dados por produto e por período.
 - Comparar a contagem física com o saldo do sistema na mesma data e usar essa diferença para apontar faltas, sobras e possíveis inversões.
+- Usar funções de janela (`SUM() OVER`) para calcular percentual acumulado e participação no total sem precisar de subconsultas.
+- Que um indicador sozinho diz pouco: o ponto de pedido só ficou útil quando comparei com o mínimo do cadastro e com o giro.
 
 ## Próximos passos
 
-- Guardar o custo unitário dos produtos para mostrar as perdas e as divergências em reais, não só em unidades.
-- Criar views para o saldo e para a divergência, assim as outras consultas não precisam repetir o cálculo.
-- Conectar o banco ao Power BI e montar um painel com reposição, perdas e divergências.
+- Mostrar as perdas e as divergências em reais, usando o custo unitário.
+- Criar uma view para o saldo, assim as consultas não precisam repetir o mesmo cálculo.
+- Refazer o painel no Power BI, ligado direto ao banco.
+- Usar o desvio da venda diária no cálculo do estoque de segurança, em vez de um número fixo de dias.
