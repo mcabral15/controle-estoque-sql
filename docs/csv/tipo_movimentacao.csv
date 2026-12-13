@@ -1,0 +1,11 @@
+﻿id_tipo;nome;sinal;descricao
+1;Entrada;1;Recebimento de mercadoria do fornecedor
+2;Saída;-1;Venda para cliente
+3;Troca (entrada);1;Produto devolvido pelo cliente na troca
+4;Troca (saída);-1;Produto novo entregue ao cliente na troca
+5;Transporte;-1;Envio de mercadoria para outra unidade
+6;Perda;-1;Quebra, avaria ou validade vencida
+7;Degustação;-1;Produto aberto para degustação na loja
+8;Retorno de degustação;1;Sobra da degustação que voltou ao estoque
+9;Ajuste positivo;1;Correção para mais depois de conferência
+10;Ajuste negativo;-1;Correção para menos depois de conferência
