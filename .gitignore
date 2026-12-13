@@ -1,7 +1,3 @@
-# Arquivos locais que não devem ir para o repositório
-CLAUDE.md
-.claude/
-
 # Sistema e editores
 Thumbs.db
 desktop.ini
