@@ -11,6 +11,7 @@ CREATE DATABASE casa_aurora CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE casa_aurora;
 
 -- Cadastro dos produtos. estoque_minimo é a quantidade abaixo da qual precisa repor.
+-- custo_unitario é quanto a loja paga por unidade. Ele é usado para dar valor ao estoque.
 CREATE TABLE produto (
     id_produto      INT          NOT NULL AUTO_INCREMENT,
     sku             VARCHAR(20)  NOT NULL,
@@ -18,10 +19,12 @@ CREATE TABLE produto (
     categoria       VARCHAR(30)  NOT NULL,
     unidade         VARCHAR(10)  NOT NULL,
     estoque_minimo  INT          NOT NULL DEFAULT 0,
+    custo_unitario  DECIMAL(8,2) NOT NULL DEFAULT 0,
     data_cadastro   DATE         NOT NULL,
     PRIMARY KEY (id_produto),
     UNIQUE KEY uk_produto_sku (sku),
-    CHECK (estoque_minimo >= 0)
+    CHECK (estoque_minimo >= 0),
+    CHECK (custo_unitario >= 0)
 );
 
 -- Tipos de movimentação. O sinal define se o tipo soma (+1) ou subtrai (-1) do estoque.
