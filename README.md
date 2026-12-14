@@ -13,6 +13,7 @@ O ponto principal do modelo é que o saldo não fica guardado em nenhuma tabela.
 - MySQL 8.4
 - SQL (DDL, inserts e consultas com JOIN, GROUP BY, HAVING, CTE e funções de janela)
 - Excel (painel com os resultados)
+- Power BI (painel ligado direto ao MySQL, com medidas em DAX)
 - Git e GitHub
 
 ## Modelo do banco
@@ -57,6 +58,13 @@ erDiagram
 
 A quantidade da movimentação é sempre positiva. Quem diz se ela soma ou subtrai é o campo `sinal` do tipo. Então o saldo de qualquer produto é `SUM(quantidade * sinal)`.
 
+Como esse cálculo aparecia em quase toda consulta, criei duas views no `01_estrutura.sql`:
+
+- `vw_movimentacao`: cada movimentação com o nome do tipo, a quantidade já com sinal e o valor em reais (quantidade x custo unitário).
+- `vw_saldo`: o saldo e o valor do estoque de cada produto.
+
+As consultas do 03 e do 04 usam essas views. Conferi que, depois da troca, os resultados antigos continuaram exatamente iguais.
+
 Os tipos cadastrados são: entrada, saída, troca (entrada e saída), transporte, perda, degustação, retorno de degustação e ajuste (positivo e negativo). A troca e o ajuste foram divididos em dois tipos porque podem tanto somar quanto subtrair.
 
 ## Como executar
@@ -75,14 +83,22 @@ O `01_estrutura.sql` apaga e recria o banco `casa_aurora`, então dá para rodar
 
 Arquivos:
 
-- `sql/01_estrutura.sql`: criação do banco e das tabelas
+- `sql/01_estrutura.sql`: criação do banco, das tabelas e das views
 - `sql/02_dados.sql`: 30 produtos com custo unitário, 10 tipos de movimentação, 196 movimentações de setembro a novembro de 2026 e uma contagem física em 30/11/2026
 - `sql/03_consultas.sql`: as consultas, cada uma com um comentário explicando o que faz
-- `sql/04_indicadores.sql`: valor do estoque, curva ABC, giro, cobertura e ponto de pedido
+- `sql/04_indicadores.sql`: valor do estoque, curva ABC, giro, cobertura, ponto de pedido e estoque de segurança
 - `docs/resultados-consultas.txt` e `docs/resultados-indicadores.txt`: a saída completa dos scripts 03 e 04
 - `docs/painel-estoque.xlsx`: painel em Excel com os resultados
+- `powerbi/painel-estoque.pbip`: painel no Power BI, lendo direto do banco `casa_aurora`
 - `docs/csv/`: as quatro tabelas exportadas em CSV, para abrir no Excel ou no Power BI
 - `prints/`: os gráficos usados neste README
+
+Para abrir o painel do Power BI:
+
+1. Rode o `01_estrutura.sql` e o `02_dados.sql` no MySQL.
+2. Instale o MySQL Connector/NET, que o Power BI usa para falar com o MySQL.
+3. Abra `powerbi/painel-estoque.pbip` no Power BI Desktop. Se o servidor ou o nome do banco forem outros, mude os parâmetros `ServidorMySQL` e `BancoMySQL` em Transformar dados > Editar parâmetros.
+4. Clique em Atualizar e entre com o usuário do MySQL na aba "Banco de dados".
 
 ## Exemplos de resultado
 
@@ -104,6 +120,8 @@ As consultas usam 30/11/2026 como data de referência, para o resultado não mud
 
 As perdas mais que dobraram em três meses. É o tipo de número que leva a olhar armazenagem e validade.
 
+Em reais, usando o custo unitário, as perdas foram de R$ 241,00 em setembro, R$ 462,00 em outubro e R$ 553,50 em novembro, R$ 1.256,50 no total. Olhar em reais muda a ordem dos produtos: o Chá de Frutas Vermelhas perdeu mais unidades (9), mas quem mais pesou foi o Matcha, com só 3 unidades e R$ 174,00, porque é o chá mais caro.
+
 **Divergência entre contagem física e sistema**
 
 <img src="prints/divergencias-inventario.png" alt="Divergências do inventário por produto" width="620">
@@ -115,6 +133,8 @@ As perdas mais que dobraram em três meses. É o tipo de número que leva a olha
 | CHA-007 | Chá de Hortelã 50g | 49 | 46 | -3 |
 | ACE-005 | Xícara de Porcelana 200ml | 11 | 9 | -2 |
 | ACE-004 | Infusor de Silicone | 22 | 23 | 1 |
+
+Em reais, as faltas somam R$ 287,00 e as sobras R$ 225,50, um resultado líquido de R$ 61,50 negativo. Mostro faltas e sobras separadas porque elas não se anulam: a falta é mercadoria que sumiu, e a sobra quase sempre é erro de lançamento.
 
 **Possível inversão de produtos**
 
@@ -171,11 +191,36 @@ O resultado mais útil veio da comparação do ponto de pedido com o estoque mí
 
 Em 18 produtos o mínimo cadastrado é mais que o dobro do que a venda pede. Isso bate com o giro baixo desses mesmos produtos: estoque alto demais, que prende dinheiro.
 
+**Estoque de segurança pelo desvio da venda**
+
+No ponto de pedido acima a segurança é fixa, 7 dias para todo produto. Só que um produto que vende sempre parecido precisa de menos segurança do que um que vende 0 num dia e 5 no outro. Por isso calculei também a venda de cada produto em cada um dos 91 dias (com zero nos dias sem venda, usando uma CTE recursiva para gerar os dias) e o desvio padrão dela:
+
+- estoque de segurança = 1,65 x desvio diário x raiz(prazo do fornecedor + 30 dias até a próxima compra)
+- novo ponto de pedido = venda média por dia x (prazo + 30) + estoque de segurança
+
+O 1,65 corresponde a cerca de 95% de chance de não faltar no ciclo de compra.
+
+| sku | produto | saldo | ponto de pedido com 7 dias fixos | estoque de segurança | ponto de pedido com desvio | decisão |
+|---|---|---|---|---|---|---|
+| CHA-014 | Chá Verde Matcha 30g | 18 | 10 | 14 | 22 | passa a comprar |
+| CHA-002 | Chá Preto Earl Grey 100g | 21 | 12 | 15 | 24 | passa a comprar |
+| ACE-003 | Infusor de Aço Inox | 4 | 8 | 8 | 14 | comprar nos dois |
+
+Com o desvio, dois chás que vendem de forma irregular entram na compra deste mês. São os mesmos dois que já estavam abaixo do mínimo na primeira consulta, então os dois cálculos apontam na mesma direção.
+
 **Painel em Excel**
 
 O arquivo `docs/painel-estoque.xlsx` junta os resultados em um painel: indicadores no topo, gráficos de valor por categoria, perdas e curva ABC, e uma aba para cada indicador, com filtro e formatação por cor.
 
 <img src="prints/painel-excel.png" alt="Aba de resumo do painel em Excel" width="100%">
+
+**Painel no Power BI**
+
+Depois do Excel refiz o painel no Power BI, ligado direto ao banco. Ele lê a `vw_movimentacao` e as tabelas `produto` e `contagem_fisica`. O saldo é uma medida DAX que soma as movimentações até o último dia do período filtrado, então dá para ver o estoque no fim de qualquer mês. Os números batem com as consultas: R$ 30.101,50 de estoque, 5 produtos abaixo do mínimo, R$ 1.256,50 de perdas e R$ 287,00 de faltas no inventário.
+
+<img src="prints/powerbi-visao-geral.png" alt="Visão geral do painel no Power BI" width="100%">
+
+<img src="prints/powerbi-produtos.png" alt="Página de produtos do painel no Power BI" width="100%">
 
 ## O que aprendi
 
@@ -185,10 +230,6 @@ O arquivo `docs/painel-estoque.xlsx` junta os resultados em um painel: indicador
 - Comparar a contagem física com o saldo do sistema na mesma data e usar essa diferença para apontar faltas, sobras e possíveis inversões.
 - Usar funções de janela (`SUM() OVER`) para calcular percentual acumulado e participação no total sem precisar de subconsultas.
 - Que um indicador sozinho diz pouco: o ponto de pedido só ficou útil quando comparei com o mínimo do cadastro e com o giro.
-
-## Próximos passos
-
-- Mostrar as perdas e as divergências em reais, usando o custo unitário.
-- Criar uma view para o saldo, assim as consultas não precisam repetir o mesmo cálculo.
-- Refazer o painel no Power BI, ligado direto ao banco.
-- Usar o desvio da venda diária no cálculo do estoque de segurança, em vez de um número fixo de dias.
+- Criar views para não repetir o mesmo cálculo e conferir que a troca não mudou nenhum resultado.
+- Usar CTE recursiva para gerar os dias do período e o desvio padrão para dimensionar o estoque de segurança.
+- Ligar o Power BI direto no MySQL e escrever em DAX um saldo acumulado até a data filtrada.
