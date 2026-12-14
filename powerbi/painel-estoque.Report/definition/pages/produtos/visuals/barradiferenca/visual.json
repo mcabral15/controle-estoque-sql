@@ -1,0 +1,111 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "barradiferenca",
+  "position": {
+    "x": 20,
+    "y": 395,
+    "z": 0,
+    "height": 305,
+    "width": 620,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "produto"
+                    }
+                  },
+                  "Property": "nome"
+                }
+              },
+              "queryRef": "produto.nome",
+              "nativeQueryRef": "produto_nome",
+              "active": true,
+              "displayName": "Produto"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "contagem_fisica"
+                    }
+                  },
+                  "Property": "Diferença Inventário (R$)"
+                }
+              },
+              "queryRef": "contagem_fisica.Diferença Inventário (R$)",
+              "nativeQueryRef": "contagem_fisica_Diferença Inventário (R$)"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "contagem_fisica"
+                  }
+                },
+                "Property": "Diferença Inventário (R$)"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Diferença do inventário em reais'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,129 @@
+table contagem_fisica
+	lineageTag: 35081ae6-eab7-421c-863c-5f361f4eb226
+
+	measure 'Diferença Inventário (un)' =
+			-- contado menos o saldo do sistema na data da contagem
+			VAR Total =
+			SUMX (
+			    contagem_fisica,
+			    VAR Produto = contagem_fisica[id_produto]
+			    VAR DataContagem = contagem_fisica[data_contagem]
+			    VAR Sistema =
+			        CALCULATE (
+			            SUM ( movimentacao[quantidade_com_sinal] ),
+			            REMOVEFILTERS ( Calendario ),
+			            movimentacao[id_produto] = Produto,
+			            movimentacao[data_movimentacao] <= DataContagem
+			        )
+			    VAR Diferenca = contagem_fisica[quantidade_contada] - Sistema
+			    RETURN
+			        Diferenca
+			)
+			RETURN
+			    IF ( Total <> 0, Total )
+		formatString: #,0;-#,0
+		displayFolder: Inventário
+		lineageTag: c77fa52b-b720-4c26-b5cb-d977704774f9
+
+	measure 'Diferença Inventário (R$)' =
+			VAR Total =
+			SUMX (
+			    contagem_fisica,
+			    VAR Produto = contagem_fisica[id_produto]
+			    VAR DataContagem = contagem_fisica[data_contagem]
+			    VAR Sistema =
+			        CALCULATE (
+			            SUM ( movimentacao[quantidade_com_sinal] ),
+			            REMOVEFILTERS ( Calendario ),
+			            movimentacao[id_produto] = Produto,
+			            movimentacao[data_movimentacao] <= DataContagem
+			        )
+			    VAR Diferenca = contagem_fisica[quantidade_contada] - Sistema
+			    RETURN
+			        Diferenca * RELATED ( produto[custo_unitario] )
+			)
+			RETURN
+			    IF ( Total <> 0, Total )
+		formatString: R$ #,0.00;-R$ #,0.00
+		displayFolder: Inventário
+		lineageTag: 335ccc00-65ee-4109-8b05-306a4f0936db
+
+	measure 'Faltas no Inventário (R$)' =
+			-- só as diferenças negativas, que é mercadoria que sumiu
+			SUMX (
+			    contagem_fisica,
+			    VAR Produto = contagem_fisica[id_produto]
+			    VAR DataContagem = contagem_fisica[data_contagem]
+			    VAR Sistema =
+			        CALCULATE (
+			            SUM ( movimentacao[quantidade_com_sinal] ),
+			            REMOVEFILTERS ( Calendario ),
+			            movimentacao[id_produto] = Produto,
+			            movimentacao[data_movimentacao] <= DataContagem
+			        )
+			    VAR Diferenca = contagem_fisica[quantidade_contada] - Sistema
+			    RETURN
+			        MIN ( Diferenca, 0 ) * RELATED ( produto[custo_unitario] )
+			)
+		formatString: R$ #,0.00;-R$ #,0.00
+		displayFolder: Inventário
+		lineageTag: 34ff4f6e-f17a-48d8-a922-69d7e8a8f391
+
+	column id_contagem
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0d58699b-4cf2-440e-96b0-a16999b18e53
+		summarizeBy: sum
+		sourceColumn: id_contagem
+
+		annotation SummarizationSetBy = Automatic
+
+	column id_produto
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8a251af6-def7-4631-a3fc-0c74eb1c65b8
+		summarizeBy: none
+		sourceColumn: id_produto
+
+		annotation SummarizationSetBy = Automatic
+
+	column data_contagem
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 6034d9e0-67ea-4c91-89c0-ae4c20401f86
+		summarizeBy: none
+		sourceColumn: data_contagem
+
+		variation Variação
+			isDefault
+			relationship: 8bb84cb6-6a1d-4445-a264-d8e6bb41096b
+			defaultHierarchy: LocalDateTable_1cc27870-36d0-4801-a7a0-b004051eef04.'Hierarquia de datas'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column quantidade_contada
+		dataType: int64
+		formatString: 0
+		lineageTag: 33ec588e-407d-4fd5-896c-03e792ef1082
+		summarizeBy: sum
+		sourceColumn: quantidade_contada
+
+		annotation SummarizationSetBy = Automatic
+
+	partition contagem_fisica = m
+		mode: import
+		source =
+				let
+				    Fonte = MySQL.Database(ServidorMySQL, BancoMySQL),
+				    Tabela = Fonte{[Schema=BancoMySQL, Item="contagem_fisica"]}[Data],
+				    Colunas = Table.SelectColumns(Tabela, {"id_contagem", "id_produto", "data_contagem", "quantidade_contada"}),
+				    Tipos = Table.TransformColumnTypes(Colunas, {{"id_contagem", Int64.Type}, {"id_produto", Int64.Type}, {"data_contagem", type date}, {"quantidade_contada", Int64.Type}})
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table
+

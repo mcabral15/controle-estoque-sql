@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "painel-estoque"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "7858d492-32e7-48ed-80b9-761fee7ad6d4"
+  }
+}

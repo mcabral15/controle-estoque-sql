@@ -1,0 +1,10 @@
+expression ServidorMySQL = "localhost" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 827cdac5-21f0-4aef-9359-a67aefab92f4
+
+	annotation PBI_ResultType = Text
+
+expression BancoMySQL = "casa_aurora" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 4d39bb58-cfed-4b3d-9091-eec94f7b48e7
+
+	annotation PBI_ResultType = Text
+

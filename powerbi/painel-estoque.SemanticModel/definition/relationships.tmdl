@@ -1,0 +1,17 @@
+relationship 0458188a-ed94-4268-874b-c00efd9ade13
+	fromColumn: movimentacao.id_produto
+	toColumn: produto.id_produto
+
+relationship b0796a44-feed-443b-b1c6-01553691d89d
+	fromColumn: movimentacao.data_movimentacao
+	toColumn: Calendario.Date
+
+relationship 76925b04-014c-41bd-b4b0-2e6b5e43f0d0
+	fromColumn: contagem_fisica.id_produto
+	toColumn: produto.id_produto
+
+relationship 8bb84cb6-6a1d-4445-a264-d8e6bb41096b
+	joinOnDateBehavior: datePartOnly
+	fromColumn: contagem_fisica.data_contagem
+	toColumn: LocalDateTable_1cc27870-36d0-4801-a7a0-b004051eef04.Date
+

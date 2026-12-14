@@ -1,0 +1,139 @@
+table movimentacao
+	lineageTag: 492a1dc8-368e-4996-a677-2cf57d53a009
+
+	measure Saldo =
+			-- saldo é acumulado: soma tudo o que foi lançado até o último dia do período filtrado
+			CALCULATE (
+			    SUM ( movimentacao[quantidade_com_sinal] ),
+			    FILTER ( ALL ( Calendario[Date] ), Calendario[Date] <= MAX ( Calendario[Date] ) )
+			)
+		formatString: #,0
+		displayFolder: Estoque
+		lineageTag: 1901ccf1-837c-464d-934f-b0d9b83b405b
+
+	measure 'Valor do Estoque' = SUMX ( produto, [Saldo] * produto[custo_unitario] )
+		formatString: R$ #,0.00
+		displayFolder: Estoque
+		lineageTag: d30a8d05-2b5a-411f-b2f0-40c096b14ad1
+
+	measure 'Estoque Mínimo' = SUM ( produto[estoque_minimo] )
+		formatString: #,0
+		displayFolder: Estoque
+		lineageTag: ec2547e9-586e-4abe-90f7-5ebb2f364831
+
+	measure 'Produtos Abaixo do Mínimo' = COUNTROWS ( FILTER ( produto, [Saldo] < produto[estoque_minimo] ) )
+		formatString: 0
+		displayFolder: Estoque
+		lineageTag: 61f3dd73-d952-4df8-8046-14f2a2333ecc
+
+	measure 'Vendas (un)' = CALCULATE ( SUM ( movimentacao[quantidade] ), movimentacao[id_tipo] = 2 )
+		formatString: #,0
+		displayFolder: Vendas
+		lineageTag: daf8fa63-9fa1-4a2a-9c38-bd9b045e7625
+
+	measure 'Cobertura (dias)' =
+			-- saldo dividido pela venda média por dia do período filtrado
+			DIVIDE ( [Saldo], DIVIDE ( [Vendas (un)], COUNTROWS ( Calendario ) ) )
+		formatString: 0
+		displayFolder: Vendas
+		lineageTag: 06d8329c-9cf0-4a96-bdcd-8ece59dc841e
+
+	measure 'Perdas (un)' = CALCULATE ( SUM ( movimentacao[quantidade] ), movimentacao[tipo] = "Perda" )
+		formatString: #,0
+		displayFolder: Perdas
+		lineageTag: 80e156c1-c684-498f-b420-8d00895d1b4f
+
+	measure 'Perdas (R$)' = CALCULATE ( SUM ( movimentacao[valor] ), movimentacao[tipo] = "Perda" )
+		formatString: R$ #,0.00
+		displayFolder: Perdas
+		lineageTag: 6549d28a-8edb-4189-9f3d-beaf6256ea74
+
+	column id_movimentacao
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 505add40-e55e-493a-933c-6265c87cdedd
+		summarizeBy: none
+		sourceColumn: id_movimentacao
+
+		annotation SummarizationSetBy = Automatic
+
+	column id_produto
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7dcd7fe0-650c-418d-94d8-763589e7fb11
+		summarizeBy: none
+		sourceColumn: id_produto
+
+		annotation SummarizationSetBy = Automatic
+
+	column id_tipo
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 804ae914-f2d3-4a7b-ba5f-4c9b60339a8a
+		summarizeBy: none
+		sourceColumn: id_tipo
+
+		annotation SummarizationSetBy = Automatic
+
+	column tipo
+		dataType: string
+		lineageTag: 2cd5d06b-5cdb-45a4-b4bd-09c7eaf360c4
+		summarizeBy: none
+		sourceColumn: tipo
+
+		annotation SummarizationSetBy = Automatic
+
+	column data_movimentacao
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: f82ed164-2114-4217-9953-e63c9bac9141
+		summarizeBy: none
+		sourceColumn: data_movimentacao
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column quantidade
+		dataType: int64
+		formatString: 0
+		lineageTag: 808af0eb-77ea-47d4-ad19-779a8298e425
+		summarizeBy: none
+		sourceColumn: quantidade
+
+		annotation SummarizationSetBy = Automatic
+
+	column quantidade_com_sinal
+		dataType: int64
+		formatString: 0
+		lineageTag: 34b19a4d-759a-4ebc-9508-e8cd6440cdb8
+		summarizeBy: none
+		sourceColumn: quantidade_com_sinal
+
+		annotation SummarizationSetBy = Automatic
+
+	column valor
+		dataType: decimal
+		formatString: R$ #,0.00
+		lineageTag: 5ca1ade4-6c2d-43b1-a541-a9975b062fcd
+		summarizeBy: none
+		sourceColumn: valor
+
+		annotation SummarizationSetBy = Automatic
+
+	partition movimentacao = m
+		mode: import
+		source =
+				let
+				    Fonte = MySQL.Database(ServidorMySQL, BancoMySQL),
+				    Tabela = Fonte{[Schema=BancoMySQL, Item="vw_movimentacao"]}[Data],
+				    Colunas = Table.SelectColumns(Tabela, {"id_movimentacao", "id_produto", "id_tipo", "tipo", "data_movimentacao", "quantidade", "quantidade_com_sinal", "valor"}),
+				    Tipos = Table.TransformColumnTypes(Colunas, {{"id_movimentacao", Int64.Type}, {"id_produto", Int64.Type}, {"id_tipo", Int64.Type}, {"tipo", type text}, {"data_movimentacao", type date}, {"quantidade", Int64.Type}, {"quantidade_com_sinal", Int64.Type}, {"valor", Currency.Type}})
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table
+

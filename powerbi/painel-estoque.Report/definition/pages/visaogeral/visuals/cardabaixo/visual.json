@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "cardabaixo",
+  "position": {
+    "x": 335,
+    "y": 85,
+    "z": 0,
+    "width": 300,
+    "height": 130,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "movimentacao"
+                    }
+                  },
+                  "Property": "Produtos Abaixo do Mínimo"
+                }
+              },
+              "queryRef": "movimentacao.Produtos Abaixo do Mínimo",
+              "nativeQueryRef": "movimentacao_Produtos Abaixo do Mínimo"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Produtos abaixo do mínimo'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

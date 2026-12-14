@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "cardfaltas",
+  "position": {
+    "x": 965,
+    "y": 85,
+    "z": 0,
+    "width": 300,
+    "height": 130,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "contagem_fisica"
+                    }
+                  },
+                  "Property": "Faltas no Inventário (R$)"
+                }
+              },
+              "queryRef": "contagem_fisica.Faltas no Inventário (R$)",
+              "nativeQueryRef": "contagem_fisica_Faltas no Inventário (R$)"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Faltas no inventário de 30/11'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

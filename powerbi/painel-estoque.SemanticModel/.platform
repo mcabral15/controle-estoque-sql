@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "painel-estoque"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "218452b8-3393-4309-934c-d6c10ce6a870"
+  }
+}

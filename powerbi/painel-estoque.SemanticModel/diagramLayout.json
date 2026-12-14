@@ -1,0 +1,74 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 50,
+            "y": 198.11884566698876
+          },
+          "nodeIndex": "Calendario",
+          "nodeLineageTag": "5bcd5947-56da-4df6-a1d4-558ae30d2103",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 902.62216291713673,
+            "y": -50
+          },
+          "nodeIndex": "contagem_fisica",
+          "nodeLineageTag": "35081ae6-eab7-421c-863c-5f361f4eb226",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 334.20225510460887,
+            "y": 59.886687578664876
+          },
+          "nodeIndex": "movimentacao",
+          "nodeLineageTag": "492a1dc8-368e-4996-a677-2cf57d53a009",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 618.41040181545566,
+            "y": 8.3786977691539732
+          },
+          "nodeIndex": "produto",
+          "nodeLineageTag": "f72bbe82-d102-48f1-9cd7-56e8cd34bdd5",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Todas as tabelas",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Todas as tabelas",
+  "defaultDiagram": "Todas as tabelas"
+}

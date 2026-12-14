@@ -1,0 +1,205 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "tabelaprod",
+  "position": {
+    "x": 20,
+    "y": 80,
+    "z": 0,
+    "height": 300,
+    "width": 1240,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "produto"
+                    }
+                  },
+                  "Property": "sku"
+                }
+              },
+              "queryRef": "produto.sku",
+              "nativeQueryRef": "produto_sku",
+              "displayName": "SKU"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "produto"
+                    }
+                  },
+                  "Property": "nome"
+                }
+              },
+              "queryRef": "produto.nome",
+              "nativeQueryRef": "produto_nome",
+              "displayName": "Produto"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "produto"
+                    }
+                  },
+                  "Property": "categoria"
+                }
+              },
+              "queryRef": "produto.categoria",
+              "nativeQueryRef": "produto_categoria",
+              "displayName": "Categoria"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "movimentacao"
+                    }
+                  },
+                  "Property": "Saldo"
+                }
+              },
+              "queryRef": "movimentacao.Saldo",
+              "nativeQueryRef": "movimentacao_Saldo"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "movimentacao"
+                    }
+                  },
+                  "Property": "Estoque Mínimo"
+                }
+              },
+              "queryRef": "movimentacao.Estoque Mínimo",
+              "nativeQueryRef": "movimentacao_Estoque Mínimo"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "movimentacao"
+                    }
+                  },
+                  "Property": "Vendas (un)"
+                }
+              },
+              "queryRef": "movimentacao.Vendas (un)",
+              "nativeQueryRef": "movimentacao_Vendas (un)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "movimentacao"
+                    }
+                  },
+                  "Property": "Cobertura (dias)"
+                }
+              },
+              "queryRef": "movimentacao.Cobertura (dias)",
+              "nativeQueryRef": "movimentacao_Cobertura (dias)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "movimentacao"
+                    }
+                  },
+                  "Property": "Perdas (R$)"
+                }
+              },
+              "queryRef": "movimentacao.Perdas (R$)",
+              "nativeQueryRef": "movimentacao_Perdas (R$)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "contagem_fisica"
+                    }
+                  },
+                  "Property": "Diferença Inventário (un)"
+                }
+              },
+              "queryRef": "contagem_fisica.Diferença Inventário (un)",
+              "nativeQueryRef": "contagem_fisica_Diferença Inventário (un)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "contagem_fisica"
+                    }
+                  },
+                  "Property": "Diferença Inventário (R$)"
+                }
+              },
+              "queryRef": "contagem_fisica.Diferença Inventário (R$)",
+              "nativeQueryRef": "contagem_fisica_Diferença Inventário (R$)"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "movimentacao"
+                  }
+                },
+                "Property": "Cobertura (dias)"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Situação de cada produto (menor cobertura primeiro)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

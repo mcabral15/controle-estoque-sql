@@ -1,0 +1,76 @@
+table produto
+	lineageTag: f72bbe82-d102-48f1-9cd7-56e8cd34bdd5
+
+	column id_produto
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4781c579-f2ae-465d-bcf1-aca835d8e753
+		summarizeBy: none
+		sourceColumn: id_produto
+
+		annotation SummarizationSetBy = Automatic
+
+	column sku
+		dataType: string
+		lineageTag: b34d8729-94cc-4999-8930-c764730f078b
+		summarizeBy: none
+		sourceColumn: sku
+
+		annotation SummarizationSetBy = Automatic
+
+	column nome
+		dataType: string
+		lineageTag: b2777b87-71b2-489d-b34a-50522bc4e6d4
+		summarizeBy: none
+		sourceColumn: nome
+
+		annotation SummarizationSetBy = Automatic
+
+	column categoria
+		dataType: string
+		lineageTag: 8bb1042e-57a2-4c21-b849-48a2774aeac0
+		summarizeBy: none
+		sourceColumn: categoria
+
+		annotation SummarizationSetBy = Automatic
+
+	column unidade
+		dataType: string
+		lineageTag: 2a854c3f-a768-45ea-b517-34655c89aca3
+		summarizeBy: none
+		sourceColumn: unidade
+
+		annotation SummarizationSetBy = Automatic
+
+	column estoque_minimo
+		dataType: int64
+		formatString: 0
+		lineageTag: b1fe444b-3c11-4f2c-a79a-f7e1d2561fa7
+		summarizeBy: none
+		sourceColumn: estoque_minimo
+
+		annotation SummarizationSetBy = Automatic
+
+	column custo_unitario
+		dataType: decimal
+		formatString: R$ #,0.00
+		lineageTag: 71e7fdbd-b440-4cfc-a877-1a7c45ceb0d6
+		summarizeBy: none
+		sourceColumn: custo_unitario
+
+		annotation SummarizationSetBy = Automatic
+
+	partition produto = m
+		mode: import
+		source =
+				let
+				    Fonte = MySQL.Database(ServidorMySQL, BancoMySQL),
+				    Tabela = Fonte{[Schema=BancoMySQL, Item="produto"]}[Data],
+				    Colunas = Table.SelectColumns(Tabela, {"id_produto", "sku", "nome", "categoria", "unidade", "estoque_minimo", "custo_unitario"}),
+				    Tipos = Table.TransformColumnTypes(Colunas, {{"id_produto", Int64.Type}, {"sku", type text}, {"nome", type text}, {"categoria", type text}, {"unidade", type text}, {"estoque_minimo", Int64.Type}, {"custo_unitario", Currency.Type}})
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table
+
