@@ -68,3 +68,41 @@ CREATE TABLE contagem_fisica (
     CONSTRAINT fk_contagem_produto FOREIGN KEY (id_produto) REFERENCES produto (id_produto),
     CHECK (quantidade_contada >= 0)
 );
+
+
+-- Views
+-- Quase toda consulta precisava repetir o mesmo cálculo: juntar a movimentação com o tipo
+-- e multiplicar a quantidade pelo sinal. As duas views abaixo fazem isso uma vez só.
+
+-- vw_movimentacao: cada movimentação com a quantidade já com sinal e o valor em reais
+-- (quantidade x custo unitário). Serve para saldo em qualquer data, perdas e vendas.
+CREATE VIEW vw_movimentacao AS
+SELECT
+    m.id_movimentacao,
+    m.id_produto,
+    m.id_tipo,
+    t.nome                         AS tipo,
+    m.data_movimentacao,
+    m.quantidade,
+    m.quantidade * t.sinal         AS quantidade_com_sinal,
+    m.quantidade * p.custo_unitario AS valor
+FROM movimentacao m
+JOIN tipo_movimentacao t ON t.id_tipo = m.id_tipo
+JOIN produto p           ON p.id_produto = m.id_produto;
+
+-- vw_saldo: saldo de cada produto com tudo o que já foi lançado, e o valor desse saldo.
+-- Produto sem movimentação aparece com saldo zero.
+-- Para o saldo numa data do passado, use a vw_movimentacao filtrando a data.
+CREATE VIEW vw_saldo AS
+SELECT
+    p.id_produto,
+    p.sku,
+    p.nome,
+    p.categoria,
+    p.estoque_minimo,
+    p.custo_unitario,
+    COALESCE(SUM(v.quantidade_com_sinal), 0)                    AS saldo,
+    COALESCE(SUM(v.quantidade_com_sinal), 0) * p.custo_unitario AS valor_estoque
+FROM produto p
+LEFT JOIN vw_movimentacao v ON v.id_produto = p.id_produto
+GROUP BY p.id_produto, p.sku, p.nome, p.categoria, p.estoque_minimo, p.custo_unitario;

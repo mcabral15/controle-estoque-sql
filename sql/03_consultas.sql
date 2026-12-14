@@ -3,6 +3,10 @@
 --
 -- Os dados são de setembro a novembro de 2026, então uso uma data de referência fixa
 -- em vez de CURDATE(). Se usasse a data de hoje, os resultados mudariam a cada dia.
+--
+-- As consultas usam as views criadas no 01_estrutura.sql:
+--   vw_movimentacao: cada movimentação com a quantidade com sinal e o valor em reais
+--   vw_saldo: saldo e valor do estoque de cada produto
 
 USE casa_aurora;
 
@@ -10,46 +14,28 @@ SET @data_referencia = '2026-11-30';
 
 
 -- 1. Saldo por produto
--- Soma as movimentações de cada produto multiplicando a quantidade pelo sinal do tipo.
--- Uso LEFT JOIN para que um produto sem nenhuma movimentação apareça com saldo zero
--- em vez de sumir da lista.
-SELECT
-    p.sku,
-    p.nome,
-    p.categoria,
-    COALESCE(SUM(m.quantidade * t.sinal), 0) AS saldo
-FROM produto p
-LEFT JOIN movimentacao m
-       ON m.id_produto = p.id_produto
-      AND m.data_movimentacao <= @data_referencia
-LEFT JOIN tipo_movimentacao t
-       ON t.id_tipo = m.id_tipo
-GROUP BY p.id_produto, p.sku, p.nome, p.categoria
-ORDER BY p.sku;
+-- O cálculo do saldo (quantidade x sinal) fica dentro da vw_saldo.
+-- Produto sem nenhuma movimentação aparece com saldo zero.
+SELECT sku, nome, categoria, saldo
+FROM vw_saldo
+ORDER BY sku;
 
 
 -- 2. Produtos abaixo do estoque mínimo (lista de reposição)
--- Mesmo cálculo de saldo da consulta 1, mas filtrando com HAVING quem está abaixo do mínimo.
 -- A coluna repor_ate_minimo mostra quanto falta para voltar ao mínimo.
 SELECT
-    p.sku,
-    p.nome,
-    p.estoque_minimo,
-    COALESCE(SUM(m.quantidade * t.sinal), 0) AS saldo,
-    p.estoque_minimo - COALESCE(SUM(m.quantidade * t.sinal), 0) AS repor_ate_minimo
-FROM produto p
-LEFT JOIN movimentacao m
-       ON m.id_produto = p.id_produto
-      AND m.data_movimentacao <= @data_referencia
-LEFT JOIN tipo_movimentacao t
-       ON t.id_tipo = m.id_tipo
-GROUP BY p.id_produto, p.sku, p.nome, p.estoque_minimo
-HAVING saldo < p.estoque_minimo
+    sku,
+    nome,
+    estoque_minimo,
+    saldo,
+    estoque_minimo - saldo AS repor_ate_minimo
+FROM vw_saldo
+WHERE saldo < estoque_minimo
 ORDER BY repor_ate_minimo DESC;
 
 
--- 3. Perdas por período e produto
--- Mostra quanto foi perdido de cada produto dentro de um intervalo de datas.
+-- 3. Perdas por período e produto, em unidades e em reais
+-- O valor perdido é a quantidade vezes o custo unitário (já vem pronto da view).
 -- Para olhar outro período é só trocar as duas datas abaixo.
 SET @perda_inicio = '2026-09-01';
 SET @perda_fim    = '2026-11-30';
@@ -58,29 +44,29 @@ SELECT
     p.sku,
     p.nome,
     COUNT(*)          AS qtd_registros,
-    SUM(m.quantidade) AS unidades_perdidas
-FROM movimentacao m
-JOIN tipo_movimentacao t ON t.id_tipo = m.id_tipo
-JOIN produto p           ON p.id_produto = m.id_produto
-WHERE t.nome = 'Perda'
-  AND m.data_movimentacao BETWEEN @perda_inicio AND @perda_fim
+    SUM(v.quantidade) AS unidades_perdidas,
+    SUM(v.valor)      AS valor_perdido
+FROM vw_movimentacao v
+JOIN produto p ON p.id_produto = v.id_produto
+WHERE v.tipo = 'Perda'
+  AND v.data_movimentacao BETWEEN @perda_inicio AND @perda_fim
 GROUP BY p.id_produto, p.sku, p.nome
-ORDER BY unidades_perdidas DESC;
+ORDER BY valor_perdido DESC, unidades_perdidas DESC;
 
 -- 3b. As mesmas perdas agrupadas por mês, para ver se aumentaram ou diminuíram.
 SELECT
-    DATE_FORMAT(m.data_movimentacao, '%Y-%m') AS mes,
-    COUNT(*)          AS qtd_registros,
-    SUM(m.quantidade) AS unidades_perdidas
-FROM movimentacao m
-JOIN tipo_movimentacao t ON t.id_tipo = m.id_tipo
-WHERE t.nome = 'Perda'
-  AND m.data_movimentacao BETWEEN @perda_inicio AND @perda_fim
+    DATE_FORMAT(data_movimentacao, '%Y-%m') AS mes,
+    COUNT(*)        AS qtd_registros,
+    SUM(quantidade) AS unidades_perdidas,
+    SUM(valor)      AS valor_perdido
+FROM vw_movimentacao
+WHERE tipo = 'Perda'
+  AND data_movimentacao BETWEEN @perda_inicio AND @perda_fim
 GROUP BY mes
 ORDER BY mes;
 
 
--- 4. Divergência entre contagem física e sistema
+-- 4. Divergência entre contagem física e sistema, em unidades e em reais
 -- Para cada contagem, calcula o saldo do sistema até a data da contagem e compara.
 -- Diferença positiva = sobra (achou mais do que o sistema diz).
 -- Diferença negativa = falta (achou menos).
@@ -90,13 +76,11 @@ WITH saldo_na_contagem AS (
         c.id_produto,
         c.data_contagem,
         c.quantidade_contada,
-        COALESCE(SUM(m.quantidade * t.sinal), 0) AS saldo_sistema
+        COALESCE(SUM(v.quantidade_com_sinal), 0) AS saldo_sistema
     FROM contagem_fisica c
-    LEFT JOIN movimentacao m
-           ON m.id_produto = c.id_produto
-          AND m.data_movimentacao <= c.data_contagem
-    LEFT JOIN tipo_movimentacao t
-           ON t.id_tipo = m.id_tipo
+    LEFT JOIN vw_movimentacao v
+           ON v.id_produto = c.id_produto
+          AND v.data_movimentacao <= c.data_contagem
     GROUP BY c.id_contagem, c.id_produto, c.data_contagem, c.quantidade_contada
 )
 SELECT
@@ -105,11 +89,35 @@ SELECT
     s.data_contagem,
     s.saldo_sistema,
     s.quantidade_contada,
-    s.quantidade_contada - s.saldo_sistema AS diferenca
+    s.quantidade_contada - s.saldo_sistema                    AS diferenca,
+    (s.quantidade_contada - s.saldo_sistema) * p.custo_unitario AS diferenca_em_reais
 FROM saldo_na_contagem s
 JOIN produto p ON p.id_produto = s.id_produto
 WHERE s.quantidade_contada <> s.saldo_sistema
-ORDER BY ABS(s.quantidade_contada - s.saldo_sistema) DESC;
+ORDER BY ABS(s.quantidade_contada - s.saldo_sistema) * p.custo_unitario DESC;
+
+-- 4b. Resumo do inventário em reais.
+-- Sobra e falta não se anulam na prática: a falta é mercadoria que sumiu, e a sobra
+-- quase sempre é erro de lançamento. Por isso mostro as duas separadas e o resultado líquido.
+WITH saldo_na_contagem AS (
+    SELECT
+        c.id_produto,
+        c.quantidade_contada,
+        COALESCE(SUM(v.quantidade_com_sinal), 0) AS saldo_sistema
+    FROM contagem_fisica c
+    LEFT JOIN vw_movimentacao v
+           ON v.id_produto = c.id_produto
+          AND v.data_movimentacao <= c.data_contagem
+    GROUP BY c.id_contagem, c.id_produto, c.quantidade_contada
+)
+SELECT
+    SUM(CASE WHEN s.quantidade_contada > s.saldo_sistema
+             THEN (s.quantidade_contada - s.saldo_sistema) * p.custo_unitario ELSE 0 END) AS sobras_em_reais,
+    SUM(CASE WHEN s.quantidade_contada < s.saldo_sistema
+             THEN (s.quantidade_contada - s.saldo_sistema) * p.custo_unitario ELSE 0 END) AS faltas_em_reais,
+    SUM((s.quantidade_contada - s.saldo_sistema) * p.custo_unitario)                       AS resultado_liquido
+FROM saldo_na_contagem s
+JOIN produto p ON p.id_produto = s.id_produto;
 
 
 -- 5. Possível inversão de produtos
@@ -122,13 +130,11 @@ WITH divergencia AS (
     SELECT
         c.id_produto,
         c.data_contagem,
-        c.quantidade_contada - COALESCE(SUM(m.quantidade * t.sinal), 0) AS diferenca
+        c.quantidade_contada - COALESCE(SUM(v.quantidade_com_sinal), 0) AS diferenca
     FROM contagem_fisica c
-    LEFT JOIN movimentacao m
-           ON m.id_produto = c.id_produto
-          AND m.data_movimentacao <= c.data_contagem
-    LEFT JOIN tipo_movimentacao t
-           ON t.id_tipo = m.id_tipo
+    LEFT JOIN vw_movimentacao v
+           ON v.id_produto = c.id_produto
+          AND v.data_movimentacao <= c.data_contagem
     GROUP BY c.id_contagem, c.id_produto, c.data_contagem, c.quantidade_contada
 )
 SELECT
@@ -157,13 +163,12 @@ ORDER BY sobra.diferenca DESC;
 SELECT
     p.sku,
     p.nome,
-    MAX(m.data_movimentacao) AS ultima_movimentacao,
-    DATEDIFF(@data_referencia, MAX(m.data_movimentacao)) AS dias_sem_movimento,
-    SUM(m.quantidade * t.sinal) AS saldo
+    MAX(v.data_movimentacao) AS ultima_movimentacao,
+    DATEDIFF(@data_referencia, MAX(v.data_movimentacao)) AS dias_sem_movimento,
+    SUM(v.quantidade_com_sinal) AS saldo
 FROM produto p
-JOIN movimentacao m      ON m.id_produto = p.id_produto
-JOIN tipo_movimentacao t ON t.id_tipo = m.id_tipo
-WHERE m.data_movimentacao <= @data_referencia
+JOIN vw_movimentacao v ON v.id_produto = p.id_produto
+WHERE v.data_movimentacao <= @data_referencia
 GROUP BY p.id_produto, p.sku, p.nome
 HAVING dias_sem_movimento > 60
    AND saldo > 0
