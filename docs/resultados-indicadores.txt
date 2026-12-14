@@ -147,3 +147,37 @@
 | CHA-011 | Chá Mate Tostado 100g         |          67 |             26 |           13 | OK                             |
 | CHA-016 | Chá de Frutas Vermelhas 100g  |          36 |             14 |            7 | OK                             |
 +---------+-------------------------------+-------------+----------------+--------------+--------------------------------+
++---------+-------------------------------+-------+--------------+---------------+-------------------+-------------------+---------------------+------------------+
+| sku     | nome                          | saldo | media_diaria | desvio_diario | ponto_pedido_fixo | estoque_seguranca | ponto_pedido_desvio | decisao          |
++---------+-------------------------------+-------+--------------+---------------+-------------------+-------------------+---------------------+------------------+
+| CHA-014 | Chá Verde Matcha 30g          |    18 |         0.22 |          1.37 |                10 |                14 |                  22 | Passa a comprar  |
+| CHA-002 | Chá Preto Earl Grey 100g      |    21 |         0.26 |          1.41 |                12 |                15 |                  24 | Passa a comprar  |
+| ACE-003 | Infusor de Aço Inox           |     4 |         0.14 |          0.66 |                 8 |                 8 |                  14 | Comprar nos dois |
+| ACE-007 | Kit Degustação 6 Sabores      |    11 |         0.09 |          0.41 |                 5 |                 5 |                   9 | Não comprar      |
+| ACE-010 | Peneira de Chá Inox           |    15 |         0.13 |           0.6 |                 7 |                 7 |                  13 | Não comprar      |
+| ACE-009 | Batedor de Bambu para Matcha  |    12 |         0.08 |          0.43 |                 4 |                 5 |                   9 | Não comprar      |
+| ACE-006 | Caneca Térmica 350ml          |    19 |         0.10 |          0.62 |                 6 |                 7 |                  12 | Não comprar      |
+| CHA-006 | Chá de Camomila 50g           |    26 |         0.18 |          1.11 |                 8 |                12 |                  18 | Não comprar      |
+| CHA-001 | Chá Preto Assam 100g          |    35 |         0.30 |          1.39 |                14 |                14 |                  25 | Não comprar      |
+| ACE-002 | Bule de Ferro 800ml           |    15 |         0.03 |          0.31 |                 2 |                 4 |                   5 | Não comprar      |
+| ACE-004 | Infusor de Silicone           |    22 |         0.10 |          0.54 |                 6 |                 6 |                  11 | Não comprar      |
+| ACE-005 | Xícara de Porcelana 200ml     |    11 |         0.00 |             0 |                 0 |                 0 |                   0 | Não comprar      |
+| CHA-010 | Chá Rooibos Laranja 100g      |    38 |         0.29 |           1.5 |                13 |                16 |                  26 | Não comprar      |
+| ACE-008 | Lata Hermética 200g           |    23 |         0.07 |          0.53 |                 4 |                 6 |                   9 | Não comprar      |
+| ACE-011 | Ampulheta 3 minutos           |    18 |         0.02 |          0.21 |                 2 |                 3 |                   4 | Não comprar      |
+| CHA-003 | Chá Verde Sencha 100g         |    52 |         0.40 |          2.16 |                18 |                22 |                  37 | Não comprar      |
+| CHA-007 | Chá de Hortelã 50g            |    49 |         0.40 |          1.92 |                18 |                20 |                  34 | Não comprar      |
+| ACE-001 | Bule de Vidro 600ml           |    20 |         0.02 |          0.15 |                 2 |                 2 |                   3 | Não comprar      |
+| CHA-005 | Chá Branco Pai Mu Tan 50g     |    45 |         0.26 |          1.71 |                12 |                18 |                  27 | Não comprar      |
+| CHA-016 | Chá de Frutas Vermelhas 100g  |    36 |         0.15 |          1.07 |                 7 |                11 |                  17 | Não comprar      |
+| ACE-012 | Jogo de Pires 4 unidades      |    24 |         0.01 |           0.1 |                 1 |                 2 |                   2 | Não comprar      |
+| CHA-004 | Chá Verde Jasmim 100g         |    48 |         0.10 |          0.67 |                 5 |                 7 |                  11 | Não comprar      |
+| CHA-011 | Chá Mate Tostado 100g         |    67 |         0.27 |          1.49 |                13 |                15 |                  26 | Não comprar      |
+| CHA-012 | Chá Chai Especiarias 100g     |    54 |         0.12 |          0.73 |                 6 |                 8 |                  12 | Não comprar      |
+| CHA-008 | Chá de Hibisco 100g           |    53 |         0.09 |          0.61 |                 4 |                 7 |                  10 | Não comprar      |
+| CHA-013 | Chá Oolong 50g                |    50 |         0.03 |          0.31 |                 2 |                 4 |                   5 | Não comprar      |
+| CHA-018 | Chá de Gengibre e Limão 50g   |    55 |         0.09 |          0.64 |                 4 |                 7 |                  10 | Não comprar      |
+| CHA-017 | Chá Preto Darjeeling 100g     |    67 |         0.10 |          0.94 |                 5 |                10 |                  14 | Não comprar      |
+| CHA-009 | Chá Rooibos Baunilha 100g     |    68 |         0.10 |           0.6 |                 5 |                 6 |                  10 | Não comprar      |
+| CHA-015 | Chá de Erva-Cidreira 50g      |    70 |         0.07 |          0.44 |                 3 |                 5 |                   7 | Não comprar      |
++---------+-------------------------------+-------+--------------+---------------+-------------------+-------------------+---------------------+------------------+

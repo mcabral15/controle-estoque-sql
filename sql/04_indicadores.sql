@@ -25,21 +25,13 @@ SET @dias_periodo = DATEDIFF(@fim, @inicio) + 1;
 -- Saldo de cada produto vezes o custo unitário, somado por categoria.
 -- Mostra onde está o dinheiro parado da loja.
 -- -------------------------------------------------------------------
-WITH saldo AS (
-    SELECT p.id_produto, p.categoria, p.custo_unitario,
-           COALESCE(SUM(m.quantidade * t.sinal), 0) AS saldo_atual
-    FROM produto p
-    LEFT JOIN movimentacao m      ON m.id_produto = p.id_produto AND m.data_movimentacao <= @fim
-    LEFT JOIN tipo_movimentacao t ON t.id_tipo = m.id_tipo
-    GROUP BY p.id_produto, p.categoria, p.custo_unitario
-)
+-- O saldo e o valor de cada produto já vêm prontos da vw_saldo.
 SELECT categoria,
-       COUNT(*)                                   AS produtos,
-       SUM(saldo_atual)                           AS unidades_em_estoque,
-       SUM(saldo_atual * custo_unitario)          AS valor_estoque,
-       ROUND(100 * SUM(saldo_atual * custo_unitario)
-             / SUM(SUM(saldo_atual * custo_unitario)) OVER (), 1) AS pct_do_valor
-FROM saldo
+       COUNT(*)            AS produtos,
+       SUM(saldo)          AS unidades_em_estoque,
+       SUM(valor_estoque)  AS valor_estoque,
+       ROUND(100 * SUM(valor_estoque) / SUM(SUM(valor_estoque)) OVER (), 1) AS pct_do_valor
+FROM vw_saldo
 GROUP BY categoria
 ORDER BY valor_estoque DESC;
 
@@ -131,11 +123,10 @@ WITH fechamentos AS (
 ),
 saldo_mes AS (
     SELECT p.id_produto, f.data_fechamento,
-           COALESCE(SUM(m.quantidade * t.sinal), 0) AS saldo
+           COALESCE(SUM(v.quantidade_com_sinal), 0) AS saldo
     FROM produto p
     CROSS JOIN fechamentos f
-    LEFT JOIN movimentacao m      ON m.id_produto = p.id_produto AND m.data_movimentacao <= f.data_fechamento
-    LEFT JOIN tipo_movimentacao t ON t.id_tipo = m.id_tipo
+    LEFT JOIN vw_movimentacao v ON v.id_produto = p.id_produto AND v.data_movimentacao <= f.data_fechamento
     GROUP BY p.id_produto, f.data_fechamento
 ),
 estoque_medio AS (
@@ -167,11 +158,7 @@ ORDER BY giro DESC, p.sku;
 -- Produto sem venda fica com cobertura NULL (não dá para dividir por zero).
 -- -------------------------------------------------------------------
 WITH saldo AS (
-    SELECT p.id_produto, COALESCE(SUM(m.quantidade * t.sinal), 0) AS saldo_atual
-    FROM produto p
-    LEFT JOIN movimentacao m      ON m.id_produto = p.id_produto AND m.data_movimentacao <= @fim
-    LEFT JOIN tipo_movimentacao t ON t.id_tipo = m.id_tipo
-    GROUP BY p.id_produto
+    SELECT id_produto, saldo AS saldo_atual FROM vw_saldo
 ),
 demanda AS (
     SELECT id_produto, SUM(quantidade) / @dias_periodo AS media_diaria
@@ -205,11 +192,7 @@ SET @dias_entre_compras = 30;
 SET @dias_seguranca = 7;
 
 WITH saldo AS (
-    SELECT p.id_produto, COALESCE(SUM(m.quantidade * t.sinal), 0) AS saldo_atual
-    FROM produto p
-    LEFT JOIN movimentacao m      ON m.id_produto = p.id_produto AND m.data_movimentacao <= @fim
-    LEFT JOIN tipo_movimentacao t ON t.id_tipo = m.id_tipo
-    GROUP BY p.id_produto
+    SELECT id_produto, saldo AS saldo_atual FROM vw_saldo
 ),
 demanda AS (
     SELECT id_produto, SUM(quantidade) / @dias_periodo AS media_diaria
@@ -236,3 +219,66 @@ SELECT sku, nome, saldo_atual, estoque_minimo, ponto_pedido,
 FROM calculo
 ORDER BY FIELD(situacao, 'Comprar neste mês', 'Mínimo baixo: revisar cadastro',
                'Mínimo alto: revisar cadastro', 'OK'), sku;
+
+
+-- -------------------------------------------------------------------
+-- 6. Estoque de segurança pelo desvio da venda diária
+-- No item 5 a segurança é um número fixo de 7 dias para todo produto. Só que um produto
+-- que vende sempre a mesma coisa precisa de menos segurança do que um que vende
+-- 0 num dia e 10 no outro, mesmo que a média seja igual.
+--
+-- Aqui monto a venda de cada produto em cada um dos 91 dias (com zero nos dias sem venda),
+-- calculo o desvio padrão e uso a fórmula de estoque de segurança para compra periódica:
+--   estoque de segurança = Z x desvio diário x raiz(prazo do fornecedor + 30 dias entre compras)
+--   Z = 1,65, que corresponde a cerca de 95% de chance de não faltar no ciclo.
+--   novo ponto de pedido = demanda diária x (prazo + 30) + estoque de segurança
+-- A lista de dias é gerada com uma CTE recursiva.
+-- -------------------------------------------------------------------
+SET @z = 1.65;
+
+WITH RECURSIVE dias AS (
+    SELECT CAST(@inicio AS DATE) AS dia
+    UNION ALL
+    SELECT dia + INTERVAL 1 DAY FROM dias WHERE dia < @fim
+),
+venda_dia AS (
+    SELECT p.id_produto, d.dia, COALESCE(SUM(v.quantidade), 0) AS qtd
+    FROM produto p
+    CROSS JOIN dias d
+    LEFT JOIN vw_movimentacao v ON v.id_produto = p.id_produto
+                               AND v.id_tipo = 2
+                               AND v.data_movimentacao = d.dia
+    GROUP BY p.id_produto, d.dia
+),
+estatistica AS (
+    SELECT id_produto, AVG(qtd) AS media_diaria, STDDEV_SAMP(qtd) AS desvio_diario
+    FROM venda_dia
+    GROUP BY id_produto
+),
+calculo AS (
+    SELECT s.sku, s.nome, s.saldo,
+           CASE s.categoria WHEN 'Chá' THEN 7 ELSE 15 END AS prazo,
+           e.media_diaria, e.desvio_diario
+    FROM vw_saldo s
+    JOIN estatistica e ON e.id_produto = s.id_produto
+),
+resultado AS (
+    SELECT sku, nome, saldo,
+           ROUND(media_diaria, 2)  AS media_diaria,
+           ROUND(desvio_diario, 2) AS desvio_diario,
+           CEIL(media_diaria * (prazo + @dias_entre_compras + @dias_seguranca)) AS ponto_pedido_fixo,
+           CEIL(@z * desvio_diario * SQRT(prazo + @dias_entre_compras))         AS estoque_seguranca,
+           CEIL(media_diaria * (prazo + @dias_entre_compras)
+                + @z * desvio_diario * SQRT(prazo + @dias_entre_compras))       AS ponto_pedido_desvio
+    FROM calculo
+)
+SELECT r.*,
+       CASE
+           WHEN saldo < ponto_pedido_desvio AND saldo >= ponto_pedido_fixo THEN 'Passa a comprar'
+           WHEN saldo >= ponto_pedido_desvio AND saldo < ponto_pedido_fixo THEN 'Deixa de comprar'
+           WHEN saldo < ponto_pedido_desvio THEN 'Comprar nos dois'
+           ELSE 'Não comprar'
+       END AS decisao
+FROM resultado r
+ORDER BY FIELD(decisao, 'Passa a comprar', 'Comprar nos dois', 'Deixa de comprar', 'Não comprar'),
+         ponto_pedido_desvio - saldo DESC;
