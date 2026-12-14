@@ -4,3 +4,7 @@ desktop.ini
 .DS_Store
 .vscode/
 *.log
+
+# Power BI (configurações locais e cache)
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
