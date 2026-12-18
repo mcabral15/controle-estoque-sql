@@ -2,6 +2,10 @@
 
 Banco de dados em MySQL para controlar o estoque da Casa Aurora, uma loja fictícia de chás e acessórios. Todos os produtos, quantidades e datas foram inventados.
 
+<img src="prints/powerbi-visao-geral.png" alt="Visão geral do painel no Power BI" width="100%">
+
+**Resultado principal:** são R$ 30.101,50 em estoque, 5 produtos abaixo do mínimo e perdas que mais que dobraram em três meses. Em 18 dos 30 produtos, o estoque mínimo cadastrado é mais que o dobro do que a venda pede.
+
 ## Objetivo
 
 Trabalho com controle de estoque, e muitas das conferências do dia a dia são feitas na mão: ver o que está abaixo do mínimo, somar perdas, comparar a contagem física com o sistema. Montei este projeto para fazer essas mesmas análises com SQL e, depois, para calcular os indicadores que ajudam a decidir o que comprar e quanto manter em estoque.
@@ -218,7 +222,7 @@ O arquivo `docs/painel-estoque.xlsx` junta os resultados em um painel: indicador
 
 Depois do Excel refiz o painel no Power BI, ligado direto ao banco. Ele lê a `vw_movimentacao` e as tabelas `produto` e `contagem_fisica`. O saldo é uma medida DAX que soma as movimentações até o último dia do período filtrado, então dá para ver o estoque no fim de qualquer mês. Os números batem com as consultas: R$ 30.101,50 de estoque, 5 produtos abaixo do mínimo, R$ 1.256,50 de perdas e R$ 287,00 de faltas no inventário.
 
-<img src="prints/powerbi-visao-geral.png" alt="Visão geral do painel no Power BI" width="100%">
+A primeira página está na imagem do começo. Esta é a página de produtos:
 
 <img src="prints/powerbi-produtos.png" alt="Página de produtos do painel no Power BI" width="100%">
 
